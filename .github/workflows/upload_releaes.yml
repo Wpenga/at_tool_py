@@ -1,0 +1,137 @@
+name: Release_upload_py
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r requirements.txt
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller -F -w at_tool.py
+
+      - name: Prepare release assets
+        id: prepare-assets
+        shell: bash
+        run: |
+          # 确定可执行文件路径
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            EXECUTABLE="dist/main.exe"
+            ASSET_NAME="joystick-tool-windows.exe"
+          else
+            EXECUTABLE="dist/main"
+            ASSET_NAME="joystick-tool-ubuntu"
+          fi
+          
+          # 复制并重命名
+          cp "$EXECUTABLE" "$ASSET_NAME"
+          
+          # 输出变量
+          echo "asset_name=$ASSET_NAME" >> $GITHUB_OUTPUT
+          echo "asset_path=$ASSET_NAME" >> $GITHUB_OUTPUT
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: joystick-tool-${{ matrix.os }}
+          path: ${{ steps.prepare-assets.outputs.asset_path }}
+
+  release:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set release date
+        id: set-date
+        shell: bash
+        run: |
+          echo "RELEASE_DATE=$(date +'%Y年%m月%d日')" >> $GITHUB_ENV
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: List downloaded files
+        shell: bash
+        run: |
+          ls -la
+          ls -la */*
+
+      - name: Prepare release body
+        id: prepare-body
+        shell: bash
+        run: |
+          # 读取发布说明
+          NOTES=$(cat .github/workflows/markdown/release.md)
+          NOTES=${NOTES//__DATE__/${{ env.RELEASE_DATE }}}
+          NOTES=${NOTES//%/%25}
+          
+          # 输出到GitHub Actions变量
+          echo "notes<<EOF" >> $GITHUB_OUTPUT
+          echo "$NOTES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        id: create-release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          release_name: ${{ github.ref_name }}
+          draft: true
+          prerelease: false
+          body: ${{ steps.prepare-body.outputs.notes }}
+
+      - name: Upload Ubuntu Release Asset
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create-release.outputs.upload_url }}
+          asset_path: ./joystick-tool-ubuntu-latest/joystick-tool-ubuntu
+          asset_name: joystick-tool-ubuntu
+          asset_content_type: application/octet-stream
+
+      - name: Upload Windows Release Asset
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create-release.outputs.upload_url }}
+          asset_path: ./joystick-tool-windows-latest/joystick-tool-windows.exe
+          asset_name: joystick-tool-windows.exe
+          asset_content_type: application/octet-stream
