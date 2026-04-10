@@ -34,7 +34,11 @@ pip install pyserial ttkbootstrap
 3. **初始化模块**：
    - **移远模块**：按顺序点击以下按钮
      1. 设置网卡模式：AT+QCFG="usbnet",2
-     2. 设置热插拔：AT+QSIMDET=1,0
+     2. 或使用移远MT30模式（一键依次发送）：
+        - AT+QCFG="usbnet",3
+        - AT+CFUN=1,1
+        - AT+QNETDEVCTL=1,3,1
+     3. 设置热插拔：AT+QSIMDET=1,0
      - 备用热插拔：AT+QSIMDET=1,1（如果默认设置不工作）
    - **美格模块**：点击"设置MBIM网卡模式：AT+SER=7,1"
 
@@ -46,10 +50,12 @@ pip install pyserial ttkbootstrap
 
 ### 移远模块
 - `AT+QCFG="usbnet",2` - 设置USB网卡模式为MBIM
+- `AT+QCFG="usbnet",3` - 设置USB网卡模式为RNDIS（MT30模式）
 - `AT+QSIMDET=1,0` - 启用SIM卡热插拔（低电平检测）
 - `AT+QSIMDET=1,1` - 启用SIM卡热插拔（高电平检测）
 - `AT+CSQ` - 查询信号强度
 - `AT+CFUN=1,1` - 模块软重启
+- `AT+QNETDEVCTL=1,3,1` - 启用MT30模式相关网络设备控制
 - `AT+QPRTPARA=3` - 恢复出厂设置
 - `AT+QSIMDET?` - 查询SIM卡热插拔配置
 
