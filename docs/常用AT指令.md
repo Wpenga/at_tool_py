@@ -13,3 +13,7 @@
 | 恢复出厂 | 移远模块 | `AT+QPRTPARA=3` | 恢复出厂设置 | 恢复默认参数 |
 | 网卡模式 | 美格模块 | `AT+SER=7,1` | 设置 MBIM 网卡模式 | MBIM 模式 |
 | 网卡模式 | 美格模块 | `AT+SER=1,1` | 设置 RMNET 网卡模式 | RMNET 模式 |
+
+
+执行AT+QCFG="usbnet",3 配置网卡拨号方式及驱动类型为RNDIS； 
+或者执行AT+QCFG="usbnet",2配置网卡拨号方式及驱动类型为MBIM。 

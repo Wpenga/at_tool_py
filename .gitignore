@@ -1,0 +1,24 @@
+# 忽略构建目录
+build/
+
+# 忽略IDE相关文件
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 忽略Python字节码
+__pycache__/
+*.pyc
+
+# 忽略系统文件
+Thumbs.db
+.DS_Store
+
+# 忽略日志文件
+*.log
+
+# 忽略环境文件
+.env
+venv/
+env/

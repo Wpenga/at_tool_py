@@ -22,6 +22,10 @@ class ATTool:
         # 当前选择的模块类型
         self.module_type = "quectel"  # 默认移远模块
         
+        # 按钮引用，用于控制状态
+        self.quectel_buttons = []
+        self.meige_buttons = []
+        
         # 创建主框架
         self.main_frame = ttk.Frame(self.root, padding=20)
         self.main_frame.pack(fill=tk.BOTH, expand=True)
@@ -43,6 +47,9 @@ class ATTool:
         
         # 初始化串口列表
         self.update_serial_ports()
+        
+        # 初始化按钮状态
+        self.update_module_type()
         
     def create_serial_section(self):
         """创建串口选择区域"""
@@ -79,6 +86,20 @@ class ATTool:
     def update_module_type(self):
         """更新模块类型"""
         self.module_type = self.module_var.get()
+        
+        # 控制按钮状态
+        if self.module_type == "quectel":
+            # 启用移远模块按钮，禁用美格模块按钮
+            for btn in self.quectel_buttons:
+                btn.config(state=tk.NORMAL)
+            for btn in self.meige_buttons:
+                btn.config(state=tk.DISABLED)
+        else:
+            # 启用美格模块按钮，禁用移远模块按钮
+            for btn in self.quectel_buttons:
+                btn.config(state=tk.DISABLED)
+            for btn in self.meige_buttons:
+                btn.config(state=tk.NORMAL)
     
     def update_serial_ports(self):
         """更新串口列表"""
@@ -187,42 +208,64 @@ class ATTool:
         quectel_frame = ttk.Frame(section_frame)
         quectel_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(quectel_frame, text="移远模块：", width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Label(quectel_frame, text="移远模块：", width=20).pack(side=tk.LEFT, padx=5)
         
         # 网卡模式设置
-        ttk.Button(quectel_frame, text="设置网卡模式：AT+QCFG=\"usbnet\",2", 
-                   command=lambda: self.send_command('AT+QCFG="usbnet",2')).pack(side=tk.LEFT, padx=5, pady=5)
-
-        # 移远 MT30 模式设置
-        ttk.Button(
-            quectel_frame,
-            text="移远MT30模式（依次发送三条）",
-            command=lambda: self.send_command_sequence([
-                'AT+QCFG="usbnet",3',
-                'AT+CFUN=1,1',
-                'AT+QNETDEVCTL=1,3,1'
-            ])
-        ).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(quectel_frame, text="设置MBIM网卡模式：AT+QCFG=\"usbnet\",2", 
+                   command=lambda: self.send_command('AT+QCFG="usbnet",2'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+         # 热插拔设置
+        btn = ttk.Button(quectel_frame, text="开启热插拔-低电平：AT+QSIMDET=1,0", 
+                   command=lambda: self.send_command('AT+QSIMDET=1,0'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
         
-        # 热插拔设置
-        ttk.Button(quectel_frame, text="开启热插拔-低电平：AT+QSIMDET=1,0", 
-                   command=lambda: self.send_command('AT+QSIMDET=1,0')).pack(side=tk.LEFT, padx=5, pady=5)
-        
-
         
         # 模块重启
-        ttk.Button(quectel_frame, text="模块重启：AT+CFUN=1,1", 
-                   command=lambda: self.send_command('AT+CFUN=1,1')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(quectel_frame, text="模块重启：AT+CFUN=1,1", 
+                   command=lambda: self.send_command('AT+CFUN=1,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+       
+        # 移远模块（MT30专用）：
+        quectel_frame = ttk.Frame(section_frame)
+        quectel_frame.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(quectel_frame, text="移远模块（MT30专用）：", width=20).pack(side=tk.LEFT, padx=5)
+        
+        # MT30 专用指令
+        btn = ttk.Button(quectel_frame, text="设置RNDIS网卡模式：AT+QCFG=\"usbnet\",3", 
+                   command=lambda: self.send_command('AT+QCFG="usbnet",3'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+         # 热插拔设置
+        btn = ttk.Button(quectel_frame, text="开启热插拔-低电平：AT+QSIMDET=1,0", 
+                   command=lambda: self.send_command('AT+QSIMDET=1,0'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+        btn = ttk.Button(quectel_frame, text="模块重启：AT+CFUN=1,1", 
+                   command=lambda: self.send_command('AT+CFUN=1,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+        
+        btn = ttk.Button(quectel_frame, text="PDP拨号：AT+QNETDEVCTL=1,3,1", 
+                   command=lambda: self.send_command('AT+QNETDEVCTL=1,3,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+        
         
         # 美格模块初始化
         meige_frame = ttk.Frame(section_frame)
         meige_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(meige_frame, text="美格模块：", width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Label(meige_frame, text="美格模块：", width=20).pack(side=tk.LEFT, padx=5)
         
         # MBIM网卡模式设置
-        ttk.Button(meige_frame, text="设置MBIM网卡模式：AT+SER=7,1", 
-                   command=lambda: self.send_command('AT+SER=7,1')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(meige_frame, text="设置MBIM网卡模式：AT+SER=7,1", 
+                   command=lambda: self.send_command('AT+SER=7,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.meige_buttons.append(btn)
     
     def create_common_section(self):
         """创建常用指令区域"""
@@ -235,29 +278,52 @@ class ATTool:
         
         ttk.Label(row1_frame, text="移远模块：", width=10).pack(side=tk.LEFT, padx=5)
         
-        ttk.Button(row1_frame, text="开启热插拔-高电平：AT+QSIMDET=1,1", 
-                   command=lambda: self.send_command('AT+QSIMDET=1,1')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(row1_frame, text="开启热插拔-高电平：AT+QSIMDET=1,1", 
+                   command=lambda: self.send_command('AT+QSIMDET=1,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
         
-        ttk.Button(row1_frame, text="查询信号强度：AT+CSQ", 
-                   command=lambda: self.send_command('AT+CSQ')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(row1_frame, text="查询信号强度：AT+CSQ", 
+                   command=lambda: self.send_command('AT+CSQ'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
         
-        ttk.Button(row1_frame, text="模块重启：AT+CFUN=1,1", 
-                   command=lambda: self.send_command('AT+CFUN=1,1')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(row1_frame, text="模块重启：AT+CFUN=1,1", 
+                   command=lambda: self.send_command('AT+CFUN=1,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
         
-        ttk.Button(row1_frame, text="恢复出厂：AT+QPRTPARA=3", 
-                   command=lambda: self.send_command('AT+QPRTPARA=3')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(row1_frame, text="恢复出厂：AT+QPRTPARA=3", 
+                   command=lambda: self.send_command('AT+QPRTPARA=3'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
         
-        ttk.Button(row1_frame, text="查询热插拔：AT+QSIMDET?", 
-                   command=lambda: self.send_command('AT+QSIMDET?')).pack(side=tk.LEFT, padx=5, pady=5)
-        
-        # 第二行指令（美格模块）
+        btn = ttk.Button(row1_frame, text="查询热插拔：AT+QSIMDET?", 
+                   command=lambda: self.send_command('AT+QSIMDET?'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+       
+        # 第二行指令（移远模块 附加命令）
         row2_frame = ttk.Frame(section_frame)
         row2_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(row2_frame, text="美格模块：", width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Label(row2_frame, text="移远模块：", width=10).pack(side=tk.LEFT, padx=5)
         
-        ttk.Button(row2_frame, text="RMNET模式：AT+SER=1,1", 
-                   command=lambda: self.send_command('AT+SER=1,1')).pack(side=tk.LEFT, padx=5, pady=5)
+        btn = ttk.Button(row2_frame, text="查询固件版本：AT+GMR", 
+                   command=lambda: self.send_command('AT+GMR'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.quectel_buttons.append(btn)
+       
+        # 第三行指令（美格模块）
+        row3_frame = ttk.Frame(section_frame)
+        row3_frame.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(row3_frame, text="美格模块：", width=10).pack(side=tk.LEFT, padx=5)
+        
+        btn = ttk.Button(row3_frame, text="RMNET模式：AT+SER=1,1", 
+                   command=lambda: self.send_command('AT+SER=1,1'))
+        btn.pack(side=tk.LEFT, padx=5, pady=5)
+        self.meige_buttons.append(btn)
     
     def create_log_section(self):
         """创建日志显示区域"""
