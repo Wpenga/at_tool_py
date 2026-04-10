@@ -171,6 +171,12 @@ class ATTool:
             self.log_message("发送", command)
         except Exception as e:
             self.log_message("错误", f"发送失败: {str(e)}")
+
+    def send_command_sequence(self, commands, delay=0.2):
+        """按顺序发送多条AT指令"""
+        for command in commands:
+            self.send_command(command)
+            time.sleep(delay)
     
     def create_init_section(self):
         """创建初始化指令区域"""
@@ -186,6 +192,17 @@ class ATTool:
         # 网卡模式设置
         ttk.Button(quectel_frame, text="设置网卡模式：AT+QCFG=\"usbnet\",2", 
                    command=lambda: self.send_command('AT+QCFG="usbnet",2')).pack(side=tk.LEFT, padx=5, pady=5)
+
+        # 移远 MT30 模式设置
+        ttk.Button(
+            quectel_frame,
+            text="移远MT30模式（依次发送三条）",
+            command=lambda: self.send_command_sequence([
+                'AT+QCFG="usbnet",3',
+                'AT+CFUN=1,1',
+                'AT+QNETDEVCTL=1,3,1'
+            ])
+        ).pack(side=tk.LEFT, padx=5, pady=5)
         
         # 热插拔设置
         ttk.Button(quectel_frame, text="开启热插拔-低电平：AT+QSIMDET=1,0", 
